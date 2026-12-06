@@ -17,6 +17,7 @@ const checkoutFunction = readFileSync(new URL("../supabase/functions/create-chec
 const portalFunction = readFileSync(new URL("../supabase/functions/create-portal/index.ts", import.meta.url), "utf8");
 const webhookFunction = readFileSync(new URL("../supabase/functions/stripe-webhook/index.ts", import.meta.url), "utf8");
 const stripeMigration = readFileSync(new URL("../supabase/migrations/20260928164134_stripe_subscription_sync.sql", import.meta.url), "utf8");
+const roomAuthorizationFix = readFileSync(new URL("../supabase/migrations/20261206121004_fix_study_room_realtime_authorization.sql", import.meta.url), "utf8");
 const functionConfig = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const ambienceFiles = ["rain", "cafe", "fire"].flatMap((name) => [
   readFileSync(new URL(`../assets/audio/${name}.ogg`, import.meta.url)),
@@ -98,6 +99,12 @@ test("public occupancy reuses the subscribed count channel", () => {
   assert.match(app, /member_key:await publicPresenceKey/);
   assert.doesNotMatch(app, /readyChannel\.track\(\{ user_id:/);
   assert.doesNotMatch(app, /state\.presenceChannel = supabase\.channel\(channelName/);
+});
+
+test("study-room authorization avoids PL/pgSQL column-name collisions", () => {
+  assert.match(roomAuthorizationFix, /v_target_room_id uuid/);
+  assert.match(roomAuthorizationFix, /where r\.id = v_target_room_id/);
+  assert.doesNotMatch(roomAuthorizationFix, /\n\s*room_id uuid;/);
 });
 
 test("production legal pages are public, linked, and WebRTC-aware", () => {
